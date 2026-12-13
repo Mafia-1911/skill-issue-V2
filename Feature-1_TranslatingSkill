@@ -1,0 +1,57 @@
+use case: for enhancing language learning and translation skill
+for whom : anyone trying to learn and write in a langauage they are learning and want to enhance their skill in that particular language 
+it would be usable for any modern langauge but we are making this keeping french in mind 
+
+work flow: two black boxes to take input without any limit , maybe once we launch the premium version the free version will have limit , 
+but for now not limit 
+input box1 : enter the entire paragraph/sentences you want to translate (say in english)
+input box2 : enter the accurate translation (if the user has it they will enter it their)  (french)
+            or a button to say generate translation and it shall prompt to use what to translate with where 
+            they can select - google tranlate, deepl , chatgpt , claude , gemini 
+a button to say start : 
+the given text will be broken at every full stop and they will be given an input box , enter your translation 
+once they enter it will start getting filled up above, they can see the both
+then they will click continue , the next sentence will come 
+and again they will enter from their best knowledge the translation . either they can do it like this , sentence by sentence or they can 
+enter the trnaslation in one big paragraph above, 
+since both options are open . 
+once they are done entering all , i.e the last character will reach , they will click finish 
+
+then can review , so the comparison screen will come
+this screen will show the original text in one column and the translated text in another column 
+and then it will show the correct translation in the third column 
+this screen will have edit buttons in all 
+so the user can edit their translation according to the correct translation 
+
+this is mainly so that the user can compare their tranaslation of a sentence and the accurate translation 
+togther one sentence at a time and then edit change keep the correct one 
+it will be filling the blanks they are most likely to make and since they will be seeing it 
+will help them learn it better 
+then continue will bring the next sentence , and in this way they will see the entire thing completing 
+    and finally it will complete and they can save it
+Also when they are seeing their and the correct sentence parallely , one above the other , they have the a blank for taking 
+pharasal and vocabulary notes , and the notes for all the sentences will be then merged and canbe exported in one txt or markdown file 
+
+this paralley seeing is inspired from loss function where they can see how much far they are from the real one and correct their understanding
+also for the inputs i want a floating accent keyboard above the input box 
+
+suggest more better features to enhance the objective further !
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

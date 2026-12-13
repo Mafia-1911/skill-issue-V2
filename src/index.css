@@ -1,0 +1,159 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Self-hosted fonts (bundled by Vite: no third-party request, no layout shift from a late CSS @import). */
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+
+/* ── Palette ─────────────────────────────────────────────────────────────────
+   Ink-black with a violet cast, electric-violet primary, orchid accent.
+   The app is dark-only by design. */
+:root {
+  color-scheme: dark;
+  --radius: 0.875rem;
+
+  --background: oklch(0.13 0.012 295);
+  --foreground: oklch(0.965 0.006 295);
+
+  --card: oklch(0.19 0.022 295 / 0.55);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.18 0.022 295);
+  --popover-foreground: var(--foreground);
+
+  --primary: oklch(0.66 0.21 292);
+  --primary-foreground: oklch(0.99 0.004 295);
+  --secondary: oklch(0.24 0.025 295 / 0.65);
+  --secondary-foreground: oklch(0.92 0.01 295);
+  --muted: oklch(0.22 0.018 295 / 0.6);
+  --muted-foreground: oklch(0.7 0.025 295);
+  --accent: oklch(0.72 0.19 330);
+  --accent-foreground: oklch(0.99 0.004 295);
+
+  --destructive: oklch(0.66 0.2 22);
+  --success: oklch(0.78 0.15 162);
+  --warning: oklch(0.82 0.14 78);
+  --info: oklch(0.75 0.12 235);
+
+  --border: oklch(1 0 0 / 0.08);
+  --input: oklch(1 0 0 / 0.1);
+  --ring: oklch(0.66 0.21 292 / 0.55);
+
+  --dot: oklch(1 0 0 / 0.085);
+  --glow: oklch(0.66 0.21 292 / 0.45);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* Only <html> paints the base colour: a body background would cover the
+     fixed, negative-z Backdrop (dot grid + glow). */
+  html {
+    @apply bg-background;
+  }
+  body {
+    @apply min-h-dvh font-sans text-foreground antialiased;
+    font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, h4 {
+    @apply tracking-tight text-balance;
+  }
+  ::selection {
+    background: oklch(0.66 0.21 292 / 0.35);
+  }
+  /* Thin, quiet scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(1 0 0 / 0.12) transparent;
+  }
+}
+
+/* ── Signature utilities ───────────────────────────────────────────────────── */
+
+/* Dotted-notebook paper */
+@utility dot-grid {
+  background-image: radial-gradient(circle at center, var(--dot) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+/* Frosted glass surface */
+@utility glass {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.05),
+    0 20px 50px -24px oklch(0 0 0 / 0.7);
+}
+
+@utility bg-brand {
+  background-image: linear-gradient(135deg, oklch(0.62 0.23 290), oklch(0.6 0.24 318));
+}
+
+@utility text-brand {
+  background-image: linear-gradient(110deg, oklch(0.8 0.13 292), oklch(0.74 0.19 325));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+@utility shadow-glow {
+  box-shadow:
+    0 0 0 1px oklch(0.66 0.21 292 / 0.35),
+    0 10px 40px -10px var(--glow);
+}
+
+/* Small mono caps used for labels and metadata */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

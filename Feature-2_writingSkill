@@ -1,0 +1,44 @@
+in this feature is more inspired from monkey type 
+i want a smooth keyboard typing interface ,  smoothness, marking for wrong symbols and everything exactly like monkey type 
+this feature is focused towards enhancing the typing speed while shadowing something they want to 
+learn and master
+which could be blocks of code, sentences ,words vocabulary exactly
+
+workflow : the user has a input screen where they enter the text they want to shadow  ,
+and after clicking save the user is redirected to a typing test screen where they have to type the 
+text exactly as it is given in the input ,the text is highlighted with a white cursor as the text is 
+going on 
+in case the user enter a wrong symbol the symbol should be marked as wrong 
+in case the user press backspace the cursor should move back 
+
+mainly the text would be for example fetched form GRE vocab list 
+and they see the vocab - meaning - 3 sentences associated with it 
+and then they shadow it by typing. 
+at the end the keys they make most of the mistakes , words per minute and other stats should show 
+they can also use a timer . 
+similarly french words and lists can be fed in the same manner . 
+
+if the text is coming from a txt file their states should be saved and once they log back in should start from where they ended 
+also i will be using it shadow coding , , html ,css ,javascript ,react etc 
+so it should support it and have colored support for different keys . 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

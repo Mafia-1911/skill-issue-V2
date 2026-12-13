@@ -1,0 +1,21 @@
+# Local Postgres for development: `npm run db:up`
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: skillissue
+      POSTGRES_PASSWORD: skillissue
+      POSTGRES_DB: skillissue
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skillissue -d skillissue"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
