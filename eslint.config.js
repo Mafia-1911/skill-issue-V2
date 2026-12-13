@@ -25,7 +25,7 @@ export default defineConfig([
     rules: { "react-refresh/only-export-components": "off" },
   },
   {
-    files: ["server/**/*.ts", "shared/**/*.ts", "*.config.{ts,js}"],
+    files: ["server/**/*.ts", "shared/**/*.ts", "scripts/**/*.ts", "*.config.{ts,js}"],
     languageOptions: { globals: globals.node },
   },
 ]);

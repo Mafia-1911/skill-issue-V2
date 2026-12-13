@@ -37,8 +37,8 @@ export const taskRoutes = new Hono<AppEnv>()
       );
       if (!task) return false;
       await query(
-        `INSERT INTO learning_sessions (user_id, task_id, skill_goal_id, title, duration_minutes)
-         VALUES ($1, $2, $3, $4, $5)`,
+        `INSERT INTO learning_sessions (user_id, task_id, skill_goal_id, title, duration_minutes, source)
+         VALUES ($1, $2, $3, $4, $5, 'task')`,
         [userId, id, task.skill_goal_id, task.title.replace(RESCHEDULED_PREFIX, ""), task.minutes],
         db,
       );

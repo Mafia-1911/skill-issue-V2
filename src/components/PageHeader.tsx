@@ -4,7 +4,7 @@ import type * as React from "react";
 interface PageHeaderProps {
   eyebrow?: string;
   title: React.ReactNode;
-  /** Rendered after the title in italic serif, e.g. title="Career" accent="goals". */
+  /** Rendered after the title with a highlighter mark, e.g. title="Career" accent="goals". */
   accent?: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
@@ -20,12 +20,12 @@ export function PageHeader({ eyebrow, title, accent, description, actions }: Pag
     >
       <div className="min-w-0">
         {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-        <h1 className="text-3xl font-semibold sm:text-[2.5rem] sm:leading-[1.1]">
+        <h1 className="text-[1.75rem] leading-tight sm:text-[2.35rem] sm:leading-[1.1]">
           {title}
           {accent && (
             <>
               {" "}
-              <span className="font-serif font-normal italic text-brand">{accent}</span>
+              <span className="highlight">{accent}</span>
             </>
           )}
         </h1>
@@ -46,8 +46,8 @@ export function EmptyState({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-white/10 px-6 py-14 text-center">
-      <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-primary/10 ring-1 ring-primary/20">
+    <div className="flex flex-col items-center rounded-lg border border-dashed border-white/10 px-6 py-14 text-center">
+      <div className="mb-4 grid size-12 place-items-center rounded-md bg-primary/10 ring-1 ring-primary/20">
         <Icon className="size-5 text-primary" />
       </div>
       <p className="font-medium">{title}</p>

@@ -181,7 +181,7 @@ export default function WeeklyPlan() {
                 >
                   <div className={cn("pt-3", isPast && "opacity-50")}>
                     <p className={cn("eyebrow", isToday && "text-primary!")}>{isToday ? "Today" : formatDay(date, { weekday: "short" })}</p>
-                    <p className="font-serif text-3xl leading-none italic">{formatDay(date, { day: "numeric" })}</p>
+                    <p className="font-mono text-3xl leading-none font-semibold tracking-tighter">{formatDay(date, { day: "numeric" })}</p>
                   </div>
                   {tasks.length ? (
                     <ul className={cn("relative space-y-2", isToday && "before:absolute before:inset-y-1 before:-left-3 before:w-0.5 before:rounded-full before:bg-primary before:shadow-[0_0_12px_var(--glow)]")}>

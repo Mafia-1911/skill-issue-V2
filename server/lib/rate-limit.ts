@@ -44,7 +44,8 @@ export class RateLimiter {
 }
 
 export function clientIp(c: Context): string {
-  if (env.TRUST_PROXY) {
+  // Vercel's edge sets X-Forwarded-For itself, so it can be trusted there.
+  if (env.TRUST_PROXY || env.VERCEL) {
     const fwd = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
     if (fwd) return fwd;
   }

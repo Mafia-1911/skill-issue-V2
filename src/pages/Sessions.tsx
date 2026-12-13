@@ -178,7 +178,14 @@ export default function Sessions() {
                         <BookOpen className="size-4 text-primary" />
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{s.title}</p>
+                        <p className="truncate text-sm font-medium">
+                          {s.source !== "manual" && (
+                            <span className="mr-2 rounded-sm bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-normal text-muted-foreground uppercase">
+                              {s.source === "task" ? "Plan" : s.source}
+                            </span>
+                          )}
+                          {s.title}
+                        </p>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1 font-mono">
                             <Clock className="size-3" /> {formatMinutes(s.durationMinutes)}

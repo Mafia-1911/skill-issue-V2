@@ -33,8 +33,11 @@ export interface SkillGoal {
   createdAt: string;
 }
 
+export type LearningSessionSource = "manual" | "task" | "translation" | "typing";
+
 export interface LearningSession {
   id: string;
+  source: LearningSessionSource;
   title: string;
   durationMinutes: number;
   notes: string | null;
@@ -110,6 +113,117 @@ export interface DashboardData {
   todayTasks: DailyTask[];
   recentSessions: LearningSession[];
   burnout: BurnoutSummary;
+  practice: { translation: TranslationStats; typing: TypingStats };
+}
+
+// ── Translation trainer ─────────────────────────────────────────────────────
+
+export type TranslationStatus = "translating" | "reviewing" | "completed";
+export type TranslationProviderId = "gemini" | "claude" | "openai" | "deepl" | "google";
+
+export interface TranslationProviderInfo {
+  id: TranslationProviderId;
+  label: string;
+  available: boolean;
+}
+
+export interface TranslationSegment {
+  position: number;
+  source: string;
+  reference: string;
+  /** What the learner wrote before seeing the reference; the score measures this. */
+  attempt: string;
+  /** The learner's corrected version, edited during review. */
+  final: string;
+  notes: string;
+  score: number | null;
+  attempted: boolean;
+  reviewed: boolean;
+}
+
+export interface TranslationSummary {
+  id: string;
+  title: string;
+  sourceLang: string;
+  targetLang: string;
+  provider: TranslationProviderId | null;
+  status: TranslationStatus;
+  score: number | null;
+  segmentCount: number;
+  attemptedCount: number;
+  reviewedCount: number;
+  notesCount: number;
+  skillGoalId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+}
+
+export interface TranslationSession extends TranslationSummary {
+  activeSeconds: number;
+  segments: TranslationSegment[];
+}
+
+export interface TranslationStats {
+  completed: number;
+  inProgress: number;
+  sentences: number;
+  averageScore: number | null;
+  notes: number;
+  trend: { date: string; score: number }[];
+}
+
+// ── Typing trainer ──────────────────────────────────────────────────────────
+
+export type TypingKind = "text" | "vocab" | "code";
+export type TypingOrigin = "paste" | "file" | "sample";
+
+export interface TypingTextSummary {
+  id: string;
+  title: string;
+  kind: TypingKind;
+  language: string;
+  origin: TypingOrigin;
+  /** Length of the typing target (see shared/typing-target.ts); progress is an offset into it. */
+  length: number;
+  progress: number;
+  runs: number;
+  bestWpm: number | null;
+  lastWpm: number | null;
+  createdAt: string;
+  lastPracticedAt: string | null;
+}
+
+export interface TypingText extends TypingTextSummary {
+  content: string;
+}
+
+export interface TypingRun {
+  id: string;
+  textId: string | null;
+  startOffset: number;
+  endOffset: number;
+  durationSeconds: number;
+  timeLimit: number | null;
+  typedChars: number;
+  correctChars: number;
+  errorCount: number;
+  wpm: number;
+  rawWpm: number;
+  accuracy: number;
+  keyErrors: Record<string, number>;
+  wpmSeries: number[];
+  createdAt: string;
+}
+
+export interface TypingStats {
+  runs: number;
+  minutes: number;
+  averageWpm: number | null;
+  bestWpm: number | null;
+  averageAccuracy: number | null;
+  trend: { date: string; wpm: number; accuracy: number }[];
+  topMissedKeys: { key: string; count: number }[];
 }
 
 export interface ApiErrorBody {

@@ -1,13 +1,138 @@
-/** Fixed ambient background: dotted-notebook paper under soft, blurred violet light. */
+import { useEffect, useRef } from "react";
+
+const SPACING = 24; // must match the dot-grid utility's background-size
+const LAVENDER = [196, 170, 238] as const;
+const LIME = [206, 240, 90] as const;
+
+interface Dot {
+  x: number;
+  y: number;
+  falloff: number; // 1 at the centre of the cluster, fading outwards
+  phase: number;
+  speed: number;
+}
+interface Cluster {
+  dots: Dot[];
+  born: number;
+  life: number;
+  color: readonly [number, number, number];
+}
+
+function spawn(w: number, h: number, now: number): Cluster {
+  const cols = Math.ceil(w / SPACING);
+  const rows = Math.ceil(h / SPACING);
+  const cx = Math.floor(Math.random() * cols);
+  const cy = Math.floor(Math.random() * rows);
+  const radius = 2 + Math.random() * 3.5;
+  const dots: Dot[] = [];
+  for (let dx = -Math.ceil(radius); dx <= Math.ceil(radius); dx++) {
+    for (let dy = -Math.ceil(radius); dy <= Math.ceil(radius); dy++) {
+      const d = Math.hypot(dx, dy);
+      if (d > radius || Math.random() < 0.3) continue;
+      dots.push({
+        x: (cx + dx) * SPACING + SPACING / 2,
+        y: (cy + dy) * SPACING + SPACING / 2,
+        falloff: 1 - d / (radius + 0.5),
+        phase: Math.random() * Math.PI * 2,
+        speed: 2 + Math.random() * 4,
+      });
+    }
+  }
+  return { dots, born: now, life: 2600 + Math.random() * 2600, color: Math.random() < 0.28 ? LIME : LAVENDER };
+}
+
+/** Cluster brightness over its life: fade in, hold, fade out. */
+function envelope(t: number): number {
+  if (t < 0.2) return t / 0.2;
+  if (t > 0.65) return Math.max(0, (1 - t) / 0.35);
+  return 1;
+}
+
+/**
+ * Fixed ambient background: dotted-notebook paper where small clusters of dots
+ * light up, flicker and go dark again. Static grid only with reduced motion.
+ */
 export function Backdrop() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let w = 0;
+    let h = 0;
+    const resize = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    let clusters: Cluster[] = [];
+    let nextSpawn = 0;
+    let last = 0;
+    let raf = 0;
+    const maxClusters = w < 768 ? 3 : 6;
+
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      if (now - last < 33) return; // ~30 fps is plenty for a backdrop
+      last = now;
+
+      if (now >= nextSpawn && clusters.length < maxClusters) {
+        clusters.push(spawn(w, h, now));
+        nextSpawn = now + 450 + Math.random() * 900;
+      }
+      clusters = clusters.filter((c) => now - c.born < c.life);
+
+      ctx.clearRect(0, 0, w, h);
+      for (const c of clusters) {
+        const env = envelope((now - c.born) / c.life);
+        const [r, g, b] = c.color;
+        for (const d of c.dots) {
+          // Each dot switches on and off on its own beat, like a small LED panel.
+          const flicker = Math.sin(now / 1000 * d.speed + d.phase) > -0.2 ? 1 : 0.15;
+          const a = env * d.falloff * flicker;
+          if (a < 0.02) continue;
+          ctx.fillStyle = `rgba(${r},${g},${b},${a * 0.16})`;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(1, a * 0.95)})`;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    };
+
+    const start = () => {
+      cancelAnimationFrame(raf);
+      if (!document.hidden) raf = requestAnimationFrame(frame);
+    };
+    document.addEventListener("visibilitychange", start);
+    start();
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", start);
+    };
+  }, []);
+
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <div className="absolute inset-0 dot-grid [mask-image:radial-gradient(ellipse_80%_70%_at_50%_30%,black_30%,transparent_100%)]" />
-      <div className="absolute -top-48 left-[12%] size-[40rem] rounded-full bg-[oklch(0.55_0.24_292/0.22)] blur-[140px]" />
-      <div className="absolute top-[30%] -right-40 size-[32rem] rounded-full bg-[oklch(0.6_0.22_325/0.12)] blur-[140px]" />
-      <div className="absolute -bottom-56 left-[30%] size-[36rem] rounded-full bg-[oklch(0.45_0.2_280/0.18)] blur-[160px]" />
-      {/* faint grain to keep the gradients from banding */}
-      <div className="absolute inset-0 opacity-[0.035] mix-blend-overlay [background-image:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22><filter id=%22n%22><feTurbulence type=%22fractalNoise%22 baseFrequency=%220.9%22 numOctaves=%222%22/></filter><rect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/></svg>')]" />
+      <div className="absolute inset-0 [mask-image:radial-gradient(ellipse_85%_75%_at_50%_35%,black_35%,transparent_100%)]">
+        <div className="absolute inset-0 dot-grid" />
+        <canvas ref={canvasRef} className="absolute inset-0 size-full" />
+      </div>
+      {/* One faint wash of lavender light at the top; no neon orbs. */}
+      <div className="absolute -top-64 left-1/2 h-[34rem] w-[70rem] -translate-x-1/2 rounded-full bg-[oklch(0.78_0.115_302/0.07)] blur-[120px]" />
     </div>
   );
 }

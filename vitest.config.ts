@@ -19,7 +19,7 @@ export default mergeConfig(
           test: {
             name: "server",
             environment: "node",
-            include: ["server/**/*.test.ts"],
+            include: ["server/**/*.test.ts", "shared/**/*.test.ts"],
             env: { NODE_ENV: "test", GOOGLE_CLIENT_ID: "test-client", GOOGLE_CLIENT_SECRET: "test-secret" },
           },
         },

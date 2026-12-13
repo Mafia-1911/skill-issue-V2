@@ -4,6 +4,7 @@ import { type AppEnv, userIdOf } from "../auth/middleware.ts";
 import { query, queryOne } from "../db/pool.ts";
 import { addDays, localDate, weekOf } from "../lib/dates.ts";
 import { loadBurnout, loadProfile, loadTasks, SESSION_COLUMNS } from "./loaders.ts";
+import { loadTranslationStats, loadTypingStats } from "./practice-stats.ts";
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -28,7 +29,7 @@ export const dashboardRoutes = new Hono<AppEnv>().get("/", async (c) => {
   const today = localDate(tz);
   const { weekStart, dates } = weekOf(today);
 
-  const [profile, activeGoals, totals, sessionDays, weekRows, todayTasks, recentSessions, burnout] = await Promise.all([
+  const [profile, activeGoals, totals, sessionDays, weekRows, todayTasks, recentSessions, burnout, translation, typing] = await Promise.all([
     loadProfile(userId),
     queryOne<{ n: number }>("SELECT COUNT(*) AS n FROM skill_goals WHERE user_id = $1 AND status = 'active'", [userId]),
     queryOne<{ minutes: number }>(
@@ -56,6 +57,8 @@ export const dashboardRoutes = new Hono<AppEnv>().get("/", async (c) => {
       [userId],
     ),
     loadBurnout(userId, tz),
+    loadTranslationStats(userId, tz),
+    loadTypingStats(userId, tz),
   ]);
 
   const minutesByDay = new Map(weekRows.map((r) => [r.day, r.minutes]));
@@ -81,6 +84,7 @@ export const dashboardRoutes = new Hono<AppEnv>().get("/", async (c) => {
     todayTasks: visibleTasks,
     recentSessions,
     burnout,
+    practice: { translation, typing },
   };
   return c.json(data);
 });

@@ -8,13 +8,13 @@ function Toaster(props: ToasterProps) {
       position="bottom-right"
       style={
         {
-          "--normal-bg": "oklch(0.18 0.022 295 / 0.92)",
+          "--normal-bg": "oklch(0.195 0.005 286)",
           "--normal-text": "var(--foreground)",
           "--normal-border": "oklch(1 0 0 / 0.1)",
-          "--border-radius": "0.875rem",
+          "--border-radius": "6px",
         } as React.CSSProperties
       }
-      toastOptions={{ className: "font-sans backdrop-blur-xl" }}
+      toastOptions={{ className: "font-sans" }}
       {...props}
     />
   );

@@ -1,5 +1,5 @@
 import { serveStatic } from "@hono/node-server/serve-static";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
@@ -16,6 +16,14 @@ import { moodRoutes } from "./routes/mood.ts";
 import { planRoutes, taskRoutes } from "./routes/plans.ts";
 import { profileRoutes } from "./routes/profile.ts";
 import { sessionRoutes } from "./routes/sessions.ts";
+import { translationRoutes } from "./routes/translations.ts";
+import { typingRoutes } from "./routes/typing.ts";
+
+const json413 = (c: Context) => c.json({ error: "Request body too large" }, 413);
+const smallBody = bodyLimit({ maxSize: 64 * 1024, onError: json413 });
+// Long texts for the translation and typing trainers (Vercel caps bodies at 4.5 MB).
+const largeBody = bodyLimit({ maxSize: 2 * 1024 * 1024, onError: json413 });
+const LARGE_BODY_PATHS = /^\/api\/(translations|typing\/texts)(\/|$)/;
 
 export function createApp() {
   const app = new Hono<AppEnv>();
@@ -42,7 +50,7 @@ export function createApp() {
 
   app.use(
     "/api/*",
-    bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ error: "Request body too large" }, 413) }),
+    (c, next) => (LARGE_BODY_PATHS.test(c.req.path) ? largeBody : smallBody)(c, next),
     // Rejects cross-site form posts. JSON requests are already protected by
     // CORS preflight (none is enabled) and by SameSite=Lax session cookies.
     csrf({ origin: env.APP_URL }),
@@ -61,11 +69,14 @@ export function createApp() {
     .route("/plans", planRoutes)
     .route("/tasks", taskRoutes)
     .route("/dashboard", dashboardRoutes)
-    .route("/ai", aiRoutes);
+    .route("/ai", aiRoutes)
+    .route("/translations", translationRoutes)
+    .route("/typing", typingRoutes);
   app.route("/api", api);
   app.all("/api/*", (c) => c.json({ error: "Not found" }, 404));
 
-  if (isProd) {
+  // On Vercel the CDN serves dist/ (see scripts/build-vercel.ts); elsewhere this process does.
+  if (isProd && !env.VERCEL) {
     app.use(
       "/assets/*",
       serveStatic({
@@ -74,7 +85,8 @@ export function createApp() {
       }),
     );
     app.use(serveStatic({ root: "./dist" }));
-    app.get("*", serveStatic({ path: "./dist/index.html" })); // SPA fallback for client-side routes
+    // The landing page is prerendered into index.html; every other route gets the plain app shell.
+    app.get("*", serveStatic({ path: "./dist/app.html" }));
   }
 
   app.onError((err, c) => {

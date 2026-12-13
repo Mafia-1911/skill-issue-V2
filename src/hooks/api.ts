@@ -6,6 +6,17 @@ import type {
   LearningSession,
   Profile,
   SkillGoal,
+  TranslationProviderId,
+  TranslationProviderInfo,
+  TranslationSegment,
+  TranslationSession,
+  TranslationSummary,
+  TypingKind,
+  TypingOrigin,
+  TypingRun,
+  TypingStats,
+  TypingText,
+  TypingTextSummary,
   WeekView,
 } from "@shared/types";
 import { api } from "@/lib/api";
@@ -17,6 +28,12 @@ export const keys = {
   goals: ["goals"] as const,
   sessions: ["sessions"] as const,
   week: ["week"] as const,
+  translations: ["translations"] as const,
+  translation: (id: string) => ["translations", id] as const,
+  providers: ["translation-providers"] as const,
+  typingTexts: ["typing", "texts"] as const,
+  typingText: (id: string) => ["typing", "texts", id] as const,
+  typingStats: ["typing", "stats"] as const,
 };
 
 /** Most writes touch several views (dashboard, goals, week…); refresh all app data. */
@@ -140,6 +157,148 @@ export function useGenerateWeeklyPlan() {
     onSuccess: (week) => {
       qc.setQueryData(keys.week, week);
       void refreshAll(qc);
+    },
+  });
+}
+
+// ── Translation trainer ─────────────────────────────────────────────────────
+
+export const useTranslations = () =>
+  useQuery({ queryKey: keys.translations, queryFn: () => api<TranslationSummary[]>("/translations") });
+export const useTranslation = (id: string) =>
+  useQuery({ queryKey: keys.translation(id), queryFn: () => api<TranslationSession>(`/translations/${id}`) });
+export const useTranslationProviders = () =>
+  useQuery({
+    queryKey: keys.providers,
+    queryFn: () => api<TranslationProviderInfo[]>("/translations/providers"),
+    staleTime: 10 * 60 * 1000,
+  });
+
+export function useGenerateTranslation() {
+  return useMutation({
+    mutationFn: (body: { provider: TranslationProviderId; sourceLang: string; targetLang: string; sentences: string[] }) =>
+      api<{ translations: string[] }>("/translations/generate", { body }),
+  });
+}
+
+export function useCreateTranslation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      title?: string;
+      sourceLang: string;
+      targetLang: string;
+      provider?: TranslationProviderId | null;
+      skillGoalId?: string | null;
+      segments: { source: string; reference: string }[];
+    }) => api<TranslationSession>("/translations", { body }),
+    onSuccess: (session) => {
+      qc.setQueryData(keys.translation(session.id), session);
+      void qc.invalidateQueries({ queryKey: keys.translations, exact: true });
+    },
+  });
+}
+
+export function useUpdateTranslation(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { title?: string; status?: "reviewing" | "completed"; attempts?: string[]; activeSeconds?: number }) =>
+      api<TranslationSession>(`/translations/${id}`, { method: "PATCH", body }),
+    onSuccess: (session, vars) => {
+      qc.setQueryData(keys.translation(id), session);
+      // Completing logs a learning session, which touches most views.
+      if (vars.status === "completed") void refreshAll(qc);
+      else void qc.invalidateQueries({ queryKey: keys.translations, exact: true });
+    },
+  });
+}
+
+export type SegmentPatch = Partial<Pick<TranslationSegment, "source" | "reference" | "attempt" | "final" | "notes" | "reviewed">> & {
+  activeSeconds?: number;
+};
+
+/** Saves one sentence. Patches the cached session in place instead of refetching it. */
+export function useSaveSegment(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ position, ...body }: SegmentPatch & { position: number }) =>
+      api<TranslationSegment>(`/translations/${id}/segments/${position}`, { method: "PATCH", body }),
+    onSuccess: (segment) => {
+      qc.setQueryData<TranslationSession>(keys.translation(id), (old) =>
+        old && {
+          ...old,
+          attemptedCount: old.segments.filter((s) => (s.position === segment.position ? segment.attempted : s.attempted)).length,
+          segments: old.segments.map((s) => (s.position === segment.position ? segment : s)),
+        },
+      );
+    },
+  });
+}
+
+export function useDeleteTranslation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/translations/${id}`, { method: "DELETE" }),
+    onSuccess: () => refreshAll(qc),
+  });
+}
+
+// ── Typing trainer ──────────────────────────────────────────────────────────
+
+export const useTypingTexts = () =>
+  useQuery({ queryKey: keys.typingTexts, queryFn: () => api<TypingTextSummary[]>("/typing/texts") });
+export const useTypingText = (id: string) =>
+  useQuery({ queryKey: keys.typingText(id), queryFn: () => api<TypingText>(`/typing/texts/${id}`) });
+export const useTypingStats = () =>
+  useQuery({ queryKey: keys.typingStats, queryFn: () => api<TypingStats>("/typing/stats") });
+
+export function useCreateTypingText() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { title: string; kind: TypingKind; language: string; origin: TypingOrigin; content: string }) =>
+      api<TypingText>("/typing/texts", { body }),
+    onSuccess: (text) => {
+      qc.setQueryData(keys.typingText(text.id), text);
+      void qc.invalidateQueries({ queryKey: keys.typingTexts, exact: true });
+    },
+  });
+}
+
+export function useUpdateTypingText(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { title?: string; progress?: number }) =>
+      api<TypingText>(`/typing/texts/${id}`, { method: "PATCH", body }),
+    onSuccess: (text) => {
+      qc.setQueryData(keys.typingText(id), text);
+      void qc.invalidateQueries({ queryKey: keys.typingTexts, exact: true });
+    },
+  });
+}
+
+export function useDeleteTypingText() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/typing/texts/${id}`, { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.typingTexts, exact: true }),
+  });
+}
+
+export type TypingRunInput = Omit<TypingRun, "id" | "createdAt">;
+
+export function useSaveTypingRun() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TypingRunInput) => api<{ run: TypingRun; progress: number | null }>("/typing/runs", { body }),
+    onSuccess: ({ progress }, vars) => {
+      if (vars.textId && progress !== null) {
+        qc.setQueryData<TypingText>(keys.typingText(vars.textId), (old) => old && { ...old, progress });
+      }
+      // Runs add practice time to today's learning session. The text itself (which
+      // can be large) is patched above rather than refetched.
+      for (const queryKey of [keys.dashboard, keys.sessions, keys.typingTexts, keys.typingStats, keys.goals]) {
+        void qc.invalidateQueries({ queryKey, exact: true });
+      }
     },
   });
 }

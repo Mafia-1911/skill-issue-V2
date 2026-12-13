@@ -11,8 +11,10 @@ pg.types.setTypeParser(pg.types.builtins.INT8, (v) => Number.parseInt(v, 10));
 
 export const pool = new pg.Pool({
   connectionString: env.DATABASE_URL,
-  max: 10,
-  idleTimeoutMillis: 30_000,
+  // Serverless instances are many and short-lived: keep each one's share small
+  // (use the database's pooled connection string on Vercel).
+  max: env.VERCEL ? 3 : 10,
+  idleTimeoutMillis: env.VERCEL ? 5_000 : 30_000,
 });
 
 pool.on("error", (err) => {

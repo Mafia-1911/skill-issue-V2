@@ -1,6 +1,7 @@
+import { z } from "zod";
 import { env } from "../env.ts";
 
-export type AiTask = "skill_breakdown" | "weekly_plan";
+export type AiTask = "skill_breakdown" | "weekly_plan" | "translation";
 
 export interface JsonRequest {
   /** Which planner function is asking; lets the mock provider answer sensibly. */
@@ -28,7 +29,7 @@ export class AiError extends Error {
   }
 }
 
-function parseJsonText(text: string): unknown {
+export function parseJsonText(text: string): unknown {
   // Models occasionally wrap JSON in ``` fences even when asked not to.
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
   try {
@@ -95,6 +96,10 @@ class MockProvider implements AiProvider {
   readonly name = "mock";
 
   async generateJson({ task, prompt }: JsonRequest): Promise<unknown> {
+    if (task === "translation") {
+      const sentences = z.array(z.string()).catch([]).parse(JSON.parse(prompt.slice(prompt.indexOf("["))));
+      return { translations: sentences.map((s) => `[mock] ${s}`) };
+    }
     if (task === "skill_breakdown") {
       return {
         skills: [

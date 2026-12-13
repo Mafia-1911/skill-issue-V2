@@ -13,6 +13,10 @@ export default defineConfig({
       "@shared": path.resolve(import.meta.dirname, "shared"),
     },
   },
+  build: {
+    // Small font subsets would otherwise be inlined as data: URLs, which the CSP (font-src 'self') blocks.
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+  },
   server: {
     port: 8080,
     // Same-origin API in dev: cookies and the Google OAuth redirect go through Vite.

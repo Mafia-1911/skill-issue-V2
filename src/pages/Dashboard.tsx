@@ -1,16 +1,19 @@
-import { ArrowRight, BookOpen, CheckCircle2, Clock, Flame, Sparkles, Target } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, Clock, Flame, Heart, Keyboard, Languages, Sparkles, Target } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import BurnoutIndicator from "@/components/BurnoutIndicator";
-import MoodCheckin from "@/components/MoodCheckin";
+import MoodCheckinDialog from "@/components/MoodCheckin";
+import { Sparkline } from "@/components/Sparkline";
 import { EmptyState, PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboard } from "@/hooks/api";
-import { formatMinutes, formatTimestamp } from "@/lib/format";
+import { formatMinutes, formatTimestamp, localToday } from "@/lib/format";
+import { keyLabel } from "@/lib/typing";
+import type { DashboardData, LearningSessionSource } from "@shared/types";
 import { cn } from "@/lib/utils";
 
 function DashboardSkeleton() {
@@ -30,9 +33,120 @@ function DashboardSkeleton() {
   );
 }
 
+const SNOOZE_KEY = "si.checkin.snoozed";
+
+/**
+ * The daily mood check-in as a popup: opens by itself once a day until answered
+ * or dismissed, and can be reopened from the header button.
+ */
+function CheckinPrompt({ checkedInToday }: { checkedInToday: boolean }) {
+  const [open, setOpen] = useState(() => !checkedInToday && localStorage.getItem(SNOOZE_KEY) !== localToday());
+  const change = (next: boolean) => {
+    setOpen(next);
+    if (!next) localStorage.setItem(SNOOZE_KEY, localToday());
+  };
+  return (
+    <>
+      {!checkedInToday && (
+        <Button variant="outline" onClick={() => change(true)}>
+          <Heart className="text-accent" /> Daily check-in
+        </Button>
+      )}
+      <MoodCheckinDialog open={open} onOpenChange={change} />
+    </>
+  );
+}
+
+const SOURCE_LABEL: Record<LearningSessionSource, string | null> = {
+  manual: null,
+  task: "Plan",
+  translation: "Translation",
+  typing: "Typing",
+};
+
+function Metric({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div>
+      <p className="font-mono text-2xl font-semibold tabular-nums">{value}</p>
+      <p className="eyebrow mt-0.5">{label}</p>
+    </div>
+  );
+}
+
+function PracticeRow({ practice }: { practice: DashboardData["practice"] }) {
+  const { translation: tr, typing: ty } = practice;
+  const trStarted = tr.completed + tr.inProgress > 0;
+  return (
+    <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Languages className="size-4 text-primary" /> Translation practice
+          </CardTitle>
+          <Button variant="link" size="sm" asChild className="h-auto px-0">
+            <Link to="/translate">{trStarted ? "Open" : "Start"}</Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {!trStarted ? (
+            <p className="py-3 text-sm text-muted-foreground">
+              Translate a text yourself, then compare each sentence with the reference and keep notes.
+            </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-3">
+                <Metric label="Avg. match" value={tr.averageScore === null ? "—" : `${tr.averageScore}%`} />
+                <Metric label="Sentences" value={tr.sentences} />
+                <Metric label="Notes" value={tr.notes} />
+              </div>
+              <Sparkline values={tr.trend.map((t) => t.score)} max={100} label="Match score over recent translations" className="mt-4" />
+              <p className="mt-2 text-xs text-muted-foreground">
+                {tr.completed} finished{tr.inProgress > 0 && ` · ${tr.inProgress} in progress`}
+              </p>
+            </>
+          )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Keyboard className="size-4 text-primary" /> Typing practice
+          </CardTitle>
+          <Button variant="link" size="sm" asChild className="h-auto px-0">
+            <Link to="/typing">{ty.runs ? "Open" : "Start"}</Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {ty.runs === 0 ? (
+            <p className="py-3 text-sm text-muted-foreground">Shadow vocabulary, sentences or code to build speed and accuracy.</p>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-3">
+                <Metric label="Avg. wpm" value={ty.averageWpm ?? "—"} />
+                <Metric label="Accuracy" value={ty.averageAccuracy === null ? "—" : `${ty.averageAccuracy}%`} />
+                <Metric label="Minutes" value={ty.minutes} />
+              </div>
+              <Sparkline values={ty.trend.map((t) => t.wpm)} label="Words per minute over recent runs" className="mt-4" />
+              {ty.topMissedKeys.length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-muted-foreground">Missed most:</span>
+                  {ty.topMissedKeys.map((k) => (
+                    <span key={k.key} className="rounded-sm border border-white/10 px-1.5 font-mono text-xs">
+                      {keyLabel(k.key)}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export default function Dashboard() {
   const { data, isPending, error, refetch } = useDashboard();
-  const [justCheckedIn, setJustCheckedIn] = useState(false);
 
   if (isPending) return <DashboardSkeleton />;
   if (error) {
@@ -46,12 +160,9 @@ export default function Dashboard() {
     );
   }
 
-  const { profile, stats, week, todayTasks, recentSessions, burnout } = data;
+  const { profile, stats, week, todayTasks, recentSessions, burnout, practice } = data;
   const firstName = profile.fullName.trim().split(/\s+/)[0];
   const needsSetup = !profile.careerGoal;
-  // Keep the card mounted after submitting so its "Feeling noted" state is visible
-  // (previously it vanished the instant the refetch reported today's check-in).
-  const showCheckin = !burnout.checkedInToday || justCheckedIn;
 
   const tiles = [
     { icon: Target, label: "Active goals", value: stats.activeGoals, tone: "text-primary bg-primary/12 ring-primary/25" },
@@ -72,6 +183,7 @@ export default function Dashboard() {
         title={firstName ? "Welcome back," : "Welcome"}
         accent={firstName ? `${firstName}.` : "back."}
         description={needsSetup ? "Set a career goal to get your personalised learning path." : profile.careerGoal}
+        actions={<CheckinPrompt checkedInToday={burnout.checkedInToday} />}
       />
 
       {needsSetup && (
@@ -112,11 +224,6 @@ export default function Dashboard() {
         ))}
       </div>
 
-      {showCheckin && (
-        <div className="mb-6">
-          <MoodCheckin onSubmitted={() => setJustCheckedIn(true)} onDone={() => setJustCheckedIn(false)} />
-        </div>
-      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -130,23 +237,23 @@ export default function Dashboard() {
                 <BarChart data={week} margin={{ top: 8, right: 4, bottom: 0, left: -24 }}>
                   <defs>
                     <linearGradient id="barFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" style={{ stopColor: "oklch(0.72 0.19 300)" }} />
-                      <stop offset="100%" style={{ stopColor: "oklch(0.5 0.22 290)", stopOpacity: 0.6 }} />
+                      <stop offset="0%" style={{ stopColor: "oklch(0.78 0.115 302)" }} />
+                      <stop offset="100%" style={{ stopColor: "oklch(0.78 0.115 302)", stopOpacity: 0.45 }} />
                     </linearGradient>
                   </defs>
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: "oklch(0.7 0.025 295)", fontSize: 12 }} />
-                  <YAxis allowDecimals tickLine={false} axisLine={false} tick={{ fill: "oklch(0.7 0.025 295)", fontSize: 12 }} />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: "oklch(0.69 0.012 286)", fontSize: 12 }} />
+                  <YAxis allowDecimals tickLine={false} axisLine={false} tick={{ fill: "oklch(0.69 0.012 286)", fontSize: 12 }} />
                   <Tooltip
                     cursor={{ fill: "oklch(1 0 0 / 0.04)" }}
                     formatter={(v) => [`${v}h`, "Studied"]}
                     contentStyle={{
-                      background: "oklch(0.18 0.022 295 / 0.95)",
+                      background: "oklch(0.195 0.005 286)",
                       border: "1px solid oklch(1 0 0 / 0.1)",
-                      borderRadius: 10,
-                      color: "oklch(0.965 0.006 295)",
+                      borderRadius: 6,
+                      color: "oklch(0.955 0.008 95)",
                     }}
                   />
-                  <Bar dataKey="hours" fill="url(#barFill)" radius={[6, 6, 2, 2]} maxBarSize={40} />
+                  <Bar dataKey="hours" fill="url(#barFill)" radius={[3, 3, 0, 0]} maxBarSize={40} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -168,7 +275,7 @@ export default function Dashboard() {
               ) : (
                 <ul className="space-y-2">
                   {todayTasks.map((task) => (
-                    <li key={task.id} className="flex items-center gap-3 rounded-lg bg-white/[0.03] p-3 ring-1 ring-white/[0.05]">
+                    <li key={task.id} className="flex items-center gap-3 rounded-md bg-white/[0.03] p-3 ring-1 ring-white/[0.05]">
                       <span className={cn("size-2 shrink-0 rounded-full", task.status === "completed" ? "bg-success" : "bg-primary")} />
                       <div className="min-w-0 flex-1">
                         <p className={cn("truncate text-sm", task.status === "completed" && "text-muted-foreground line-through")}>
@@ -184,6 +291,8 @@ export default function Dashboard() {
           </Card>
         </div>
       </div>
+
+      <PracticeRow practice={practice} />
 
       <Card className="mt-6">
         <CardHeader>
@@ -202,7 +311,14 @@ export default function Dashboard() {
               {recentSessions.map((s) => (
                 <li key={s.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0">
-                    <p className="truncate text-sm">{s.title}</p>
+                    <p className="truncate text-sm">
+                      {SOURCE_LABEL[s.source] && (
+                        <span className="mr-2 rounded-sm bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground uppercase">
+                          {SOURCE_LABEL[s.source]}
+                        </span>
+                      )}
+                      {s.title}
+                    </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       {formatTimestamp(s.loggedAt)} · {formatMinutes(s.durationMinutes)}
                       {s.skillGoalTitle && <span className="text-primary"> · {s.skillGoalTitle}</span>}

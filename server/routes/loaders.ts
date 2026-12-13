@@ -6,7 +6,7 @@ import { localDate, weekOf } from "../lib/dates.ts";
 // Column lists that map snake_case rows onto the camelCase API types.
 export const GOAL_COLUMNS = `id, title, description, priority, progress, status, created_at AS "createdAt"`;
 
-export const SESSION_COLUMNS = `s.id, s.title, s.duration_minutes AS "durationMinutes", s.notes, s.logged_at AS "loggedAt",
+export const SESSION_COLUMNS = `s.id, s.source, s.title, s.duration_minutes AS "durationMinutes", s.notes, s.logged_at AS "loggedAt",
   s.task_id AS "taskId", s.skill_goal_id AS "skillGoalId", g.title AS "skillGoalTitle"`;
 
 export const TASK_COLUMNS = `t.id, t.weekly_plan_id AS "weeklyPlanId", t.skill_goal_id AS "skillGoalId", g.title AS "skillGoalTitle",

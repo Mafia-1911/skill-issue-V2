@@ -1,7 +1,7 @@
 import { ArrowRight, CalendarCheck, Eye, EyeOff, HeartPulse, Loader2, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { Navigate, useSearchParams } from "react-router";
+import { Link, Navigate, useSearchParams } from "react-router";
 import { GoogleIcon } from "@/components/GoogleIcon";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ const FEATURES = [
 export default function Auth() {
   const { user, loading, googleEnabled, signIn, signUp, continueWithGoogle, error: meError } = useAuth();
   const [params, setParams] = useSearchParams();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup">(() => (params.get("mode") === "signup" ? "signup" : "signin"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -51,13 +51,15 @@ export default function Auth() {
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
       {/* Brand panel */}
       <section className="relative hidden flex-col justify-between overflow-hidden border-r border-white/[0.06] p-12 lg:flex">
-        <Logo />
+        <Link to="/" aria-label="Skill Issue home" className="w-fit">
+          <Logo />
+        </Link>
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }}>
           <p className="eyebrow mb-5">Your AI study companion</p>
-          <h1 className="max-w-xl text-6xl leading-[1.02] font-semibold">
+          <h1 className="max-w-xl text-6xl leading-[1.04] font-semibold">
             Build skills,
             <br />
-            <span className="font-serif font-normal italic text-brand">not burnout.</span>
+            <span className="highlight">not burnout.</span>
           </h1>
           <p className="mt-6 max-w-md text-lg text-muted-foreground">
             Set a career goal. Get a personalised learning path and a weekly plan that adapts to how you're actually

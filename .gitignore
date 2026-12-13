@@ -32,3 +32,6 @@ pnpm-debug.log*
 # Tooling caches
 *.tsbuildinfo
 .eslintcache
+
+# Vercel build output
+.vercel
