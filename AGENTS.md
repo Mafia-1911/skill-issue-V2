@@ -145,7 +145,9 @@ once the features are ready, deploy the project in vercel
 
 Source notes from the maintainer (authoritative; this section summarises them): [`feature_plan.md`](feature_plan.md), [`Feature-1_TranslatingSkill`](Feature-1_TranslatingSkill), [`Feature-2_writingSkill`](Feature-2_writingSkill).
 
-**Status:** both features are implemented (v1), shown in the sidebar under **Practice**, and reported on the dashboard. The open questions were settled with the defaults listed under each feature's **v1 decisions**; the maintainer can override them. The Vercel deployment setup is ready (see README → Deploying). The actual deploy needs the maintainer's Vercel account and a Postgres database.
+**Status:** both features are implemented (v1), shown in the sidebar under **Practice**, and reported on the dashboard. The open questions were settled with the defaults listed under each feature's **v1 decisions**; the maintainer can override them. Deployed on Vercel at **https://skill-issue-omega.vercel.app** (project `nsu-232/skill-issue`, Neon database `skill-issue-db` in iad1).
+
+**Deploying:** the Vercel project is connected to `Mafia-1911/skill-issue-V2`, so every push to `main` makes a production deploy, and migrations run in that build. Other branches get preview deploys that share the same database. Don't push untested migrations to any branch.
 
 **Shared requirements** (from `feature_plan.md`):
 - Each feature gets its own entry in the left sidebar (and the mobile bottom nav).
