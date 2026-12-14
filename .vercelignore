@@ -1,0 +1,10 @@
+# Never upload local secrets or build output; Vercel builds from source.
+.env
+.env.*
+!.env.example
+node_modules
+dist
+dist-ssr
+.vercel
+*.tsbuildinfo
+.claude
