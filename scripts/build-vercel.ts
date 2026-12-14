@@ -38,7 +38,9 @@ await writeFile(
       handler: "index.js",
       launcherType: "Nodejs",
       shouldAddHelpers: false, // Hono reads the raw body itself
-      maxDuration: 60, // AI calls can take a while
+      // Gemini can take 30 s+ per call and the planner may retry once. With fluid compute,
+      // time spent waiting on I/O is cheap; 300 s is the Hobby plan maximum.
+      maxDuration: 300,
     },
     null,
     2,
